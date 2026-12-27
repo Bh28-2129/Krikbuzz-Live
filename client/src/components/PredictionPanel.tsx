@@ -27,7 +27,7 @@ export function PredictionPanel({
   balls?: BallEventDTO[];
 }) {
   const { user } = useAuth();
-  const currentInningsSummary = match.innings.find(
+  const currentInningsSummary = (match.innings ?? []).find(
     (i) => i.inningsNumber === match.currentInnings,
   );
   const currentLegalBalls = currentInningsSummary?.legalBalls ?? 0;

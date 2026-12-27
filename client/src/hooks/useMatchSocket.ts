@@ -6,7 +6,7 @@ import type {
   MatchSummaryDTO,
   WsServerMessage,
 } from '@krikbuzz/shared';
-import { api, extractApiError, resolveWsUrl } from '../services/api';
+import { api, extractApiError, isMatchSummary, isRecord, resolveWsUrl } from '../services/api';
 
 export type ConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -77,7 +77,7 @@ export function useMatchSocket(matchId: string): LiveMatchState {
 
       seenSeqsRef.current = new Set(ballsData.map((b) => b.seq));
       const maxSeq =
-        ballsData.length > 0 ? ballsData[ballsData.length - 1].seq : matchData.lastSeq;
+        ballsData.length > 0 ? ballsData[ballsData.length - 1].seq : (matchData.lastSeq ?? 0);
       lastSeqRef.current = maxSeq;
 
       setMatch(matchData);
@@ -131,17 +131,21 @@ export function useMatchSocket(matchId: string): LiveMatchState {
 
       ws.onmessage = (event) => {
         try {
-          const msg = JSON.parse(event.data as string) as WsServerMessage;
+          const parsed: unknown = JSON.parse(event.data as string);
+          if (!isRecord(parsed) || typeof parsed.type !== 'string') return;
+          const msg = parsed as unknown as WsServerMessage;
           if (msg.type === 'ball') {
-            mergeBall(msg.ball);
-            if (msg.match) {
+            if (isRecord(msg.ball) && typeof msg.ball.seq === 'number') {
+              mergeBall(msg.ball);
+            }
+            if (isMatchSummary(msg.match)) {
               setMatch(msg.match);
             } else {
               // Refresh summary if replay delivered balls without embedded summary
               api
                 .getMatch(matchId)
                 .then((m) => {
-                  if (!unmountedRef.current) setMatch(m);
+                  if (!unmountedRef.current && isMatchSummary(m)) setMatch(m);
                 })
                 .catch(() => {});
             }
@@ -158,21 +162,29 @@ export function useMatchSocket(matchId: string): LiveMatchState {
               ),
             );
           } else if (msg.type === 'chat') {
-            appendChatMessage(msg.message);
+            if (isRecord(msg.message) && typeof msg.message.id === 'string') {
+              appendChatMessage(msg.message);
+            }
           } else if (msg.type === 'leaderboard') {
-            setLeaderboard(msg.entries);
+            if (Array.isArray(msg.entries)) {
+              setLeaderboard(msg.entries);
+            }
           } else if (msg.type === 'match_status') {
-            setMatch(msg.match);
-            if (msg.match.lastSeq === 0) {
-              // Match was reset — reload clean ball feed
-              seenSeqsRef.current = new Set();
-              lastSeqRef.current = 0;
-              setLastSeq(0);
-              setBalls([]);
+            if (isMatchSummary(msg.match)) {
+              setMatch(msg.match);
+              if (msg.match.lastSeq === 0) {
+                // Match was reset — reload clean ball feed
+                seenSeqsRef.current = new Set();
+                lastSeqRef.current = 0;
+                setLastSeq(0);
+                setBalls([]);
+              }
             }
           } else if (msg.type === 'replay_complete') {
-            setReplayedCount(msg.replayedCount);
-            if (msg.lastSeq > lastSeqRef.current) {
+            if (typeof msg.replayedCount === 'number') {
+              setReplayedCount(msg.replayedCount);
+            }
+            if (typeof msg.lastSeq === 'number' && msg.lastSeq > lastSeqRef.current) {
               lastSeqRef.current = msg.lastSeq;
               setLastSeq(msg.lastSeq);
             }

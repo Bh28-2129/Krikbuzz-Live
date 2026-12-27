@@ -23,7 +23,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(() => authStorage.getToken());
-  const [loading, setLoading] = useState(Boolean(authStorage.getToken()));
+  const [loading, setLoading] = useState<boolean>(() => Boolean(authStorage.getToken()));
 
   useEffect(() => {
     const existing = authStorage.getToken();
@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     api
       .me()
       .then((res) => {
-        if (!cancelled) {
+        if (!cancelled && res?.user) {
           setUser(res.user);
           setToken(existing);
         }

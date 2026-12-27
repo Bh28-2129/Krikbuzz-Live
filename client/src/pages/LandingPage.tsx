@@ -10,16 +10,24 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import type { MatchSummaryDTO } from '@krikbuzz/shared';
-import { api } from '../services/api';
+import { api, isMatchSummary } from '../services/api';
 
 export function LandingPage() {
   const [liveMatch, setLiveMatch] = useState<MatchSummaryDTO | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     api
       .getMatch('demo')
-      .then(setLiveMatch)
+      .then((match) => {
+        if (!cancelled && isMatchSummary(match)) {
+          setLiveMatch(match);
+        }
+      })
       .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -68,10 +76,10 @@ export function LandingPage() {
                 </div>
                 <div className="text-right tabular-nums">
                   <p className="text-3xl font-extrabold text-white">
-                    {liveMatch.score.runs}/{liveMatch.score.wickets}
+                    {liveMatch.score?.runs ?? 0}/{liveMatch.score?.wickets ?? 0}
                   </p>
                   <p className="text-xs text-slate-400">
-                    {liveMatch.score.overs} overs · CRR {liveMatch.score.runRate.toFixed(2)}
+                    {liveMatch.score?.overs ?? '0.0'} overs · CRR {(liveMatch.score?.runRate ?? 0).toFixed(2)}
                   </p>
                 </div>
               </div>

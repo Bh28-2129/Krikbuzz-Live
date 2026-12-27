@@ -18,11 +18,11 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
               <span>SR</span>
             </span>
           </div>
-          {match.currentBatters.length === 0 ? (
+          {(match.currentBatters ?? []).length === 0 ? (
             <p className="text-xs text-slate-400">Waiting for first delivery.</p>
           ) : (
             <div className="space-y-2">
-              {match.currentBatters.map((b) => (
+              {(match.currentBatters ?? []).map((b) => (
                 <div
                   key={b.name}
                   className="flex items-center justify-between rounded-lg bg-white/[0.03] px-2.5 py-2"
@@ -43,7 +43,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                     <span className="text-slate-300">
                       {b.fours}/{b.sixes}
                     </span>
-                    <span className="text-slate-400">{b.strikeRate.toFixed(0)}</span>
+                    <span className="text-slate-400">{(b.strikeRate ?? 0).toFixed(0)}</span>
                   </span>
                 </div>
               ))}
@@ -74,7 +74,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                   {match.currentBowler.wickets}-{match.currentBowler.runsConceded}
                 </span>
                 <span className="text-slate-400">
-                  {match.currentBowler.economy.toFixed(1)}
+                  {(match.currentBowler.economy ?? 0).toFixed(1)}
                 </span>
               </span>
             </div>
@@ -119,7 +119,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 tabular-nums">
-                  {match.batters.map((b) => (
+                  {(match.batters ?? []).map((b) => (
                     <tr key={b.name}>
                       <td className="py-2 pr-3">
                         <div className="font-medium text-white">
@@ -134,7 +134,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                       <td className="py-2 px-2 text-right text-slate-300">{b.ballsFaced}</td>
                       <td className="py-2 px-2 text-right text-slate-300">{b.fours}</td>
                       <td className="py-2 px-2 text-right text-slate-300">{b.sixes}</td>
-                      <td className="py-2 pl-2 text-right text-slate-400">{b.strikeRate.toFixed(1)}</td>
+                      <td className="py-2 pl-2 text-right text-slate-400">{(b.strikeRate ?? 0).toFixed(1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -159,7 +159,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5 tabular-nums">
-                  {match.bowlers.map((bw) => (
+                  {(match.bowlers ?? []).map((bw) => (
                     <tr key={bw.name}>
                       <td className="py-2 pr-3 font-medium text-white">{bw.name}</td>
                       <td className="py-2 px-2 text-right text-slate-300">{bw.overs}</td>
@@ -168,7 +168,7 @@ export function CreaseStats({ match }: { match: MatchSummaryDTO }) {
                       <td className="py-2 px-2 text-right text-slate-400">
                         {bw.wides}/{bw.noBalls}
                       </td>
-                      <td className="py-2 pl-2 text-right text-slate-400">{bw.economy.toFixed(2)}</td>
+                      <td className="py-2 pl-2 text-right text-slate-400">{(bw.economy ?? 0).toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>

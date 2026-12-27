@@ -1,7 +1,10 @@
-import { createAppInstance } from './app.js';
+import express from 'express';
+import { createAppInstance, type AppInstance } from './app.js';
 import { loadConfig } from './config/env.js';
 import { InMemoryRepository, PrismaRepository } from './repositories/index.js';
 import { logger } from './utils/logger.js';
+
+const isVercel = Boolean(process.env.VERCEL);
 
 async function waitForDatabase(repo: PrismaRepository, maxAttempts = 6): Promise<void> {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -24,7 +27,10 @@ async function waitForDatabase(repo: PrismaRepository, maxAttempts = 6): Promise
   }
 }
 
-async function bootstrap() {
+async function createConfiguredInstance(): Promise<{
+  config: ReturnType<typeof loadConfig>;
+  instance: AppInstance;
+}> {
   const config = loadConfig();
 
   const repo = config.DATABASE_URL
@@ -32,7 +38,7 @@ async function bootstrap() {
     : new InMemoryRepository();
 
   if (repo instanceof PrismaRepository) {
-    await waitForDatabase(repo);
+    await waitForDatabase(repo, isVercel ? 3 : 6);
   } else {
     logger.warn(
       'DATABASE_URL not set; running with InMemoryRepository (local preview only). Set DATABASE_URL to connect to PostgreSQL / NeonDB.',
@@ -40,6 +46,45 @@ async function bootstrap() {
   }
 
   const instance = await createAppInstance({ config, repo });
+  return { config, instance };
+}
+
+let serverlessInstancePromise: Promise<AppInstance> | null = null;
+
+function getServerlessInstance(): Promise<AppInstance> {
+  if (!serverlessInstancePromise) {
+    serverlessInstancePromise = createConfiguredInstance()
+      .then(({ instance }) => instance)
+      .catch((err) => {
+        serverlessInstancePromise = null;
+        throw err;
+      });
+  }
+  return serverlessInstancePromise;
+}
+
+const vercelApp = express();
+vercelApp.disable('x-powered-by');
+vercelApp.use((req, res, next) => {
+  void getServerlessInstance()
+    .then((instance) => {
+      instance.app(req, res, next);
+    })
+    .catch((err) => {
+      logger.error('Failed to initialize server for serverless request', {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      if (!res.headersSent) {
+        res.status(500).json({
+          error: 'Server initialization failed.',
+          code: 'INIT_FAILED',
+        });
+      }
+    });
+});
+
+async function bootstrap() {
+  const { config, instance } = await createConfiguredInstance();
 
   await new Promise<void>((resolve) => {
     instance.server.listen(config.PORT, () => resolve());
@@ -74,7 +119,11 @@ async function bootstrap() {
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
-bootstrap().catch((err) => {
-  console.error('Fatal startup error:', err);
-  process.exit(1);
-});
+if (!isVercel) {
+  bootstrap().catch((err) => {
+    console.error('Fatal startup error:', err);
+    process.exit(1);
+  });
+}
+
+export default vercelApp;

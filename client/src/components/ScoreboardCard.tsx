@@ -37,7 +37,7 @@ export function ScoreboardCard({
   connectionState: ConnectionState;
   lastSeq: number;
 }) {
-  const firstInnings = match.innings.find((i) => i.inningsNumber === 1);
+  const firstInnings = (match.innings ?? []).find((i) => i.inningsNumber === 1);
   const battingIsA = match.battingTeam === match.teamA;
 
   return (
@@ -134,7 +134,7 @@ export function ScoreboardCard({
           <div className="rounded-xl border border-white/10 bg-navy-950/70 px-3 py-2">
             <p className="text-[11px] uppercase tracking-wider text-slate-400">CRR</p>
             <p className="tabular-nums text-base font-bold text-white">
-              {match.score.runRate.toFixed(2)}
+              {(match.score?.runRate ?? 0).toFixed(2)}
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-navy-950/70 px-3 py-2">
