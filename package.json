@@ -1,0 +1,28 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time cricket match centre with live ball simulation, WebSocket replay, predictions, moderated fan chat, and Groq AI.",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@krikbuzz/shared",
+    "build:server": "npm run build --workspace=@krikbuzz/server",
+    "build:client": "npm run build --workspace=@krikbuzz/client",
+    "build": "npm run build:shared && npm run build:server && npm run build:client",
+    "dev:server": "npm run dev --workspace=@krikbuzz/server",
+    "dev:client": "npm run dev --workspace=@krikbuzz/client",
+    "typecheck": "npm run typecheck --workspace=@krikbuzz/shared && npm run typecheck --workspace=@krikbuzz/server && npm run typecheck --workspace=@krikbuzz/client",
+    "test": "npm run build:shared && npm run test --workspace=@krikbuzz/server",
+    "prisma:generate": "npm run prisma:generate --workspace=@krikbuzz/server",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@krikbuzz/server",
+    "prisma:deploy": "npm run prisma:deploy --workspace=@krikbuzz/server",
+    "seed": "npm run seed --workspace=@krikbuzz/server"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
